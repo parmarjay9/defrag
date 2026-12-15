@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Design tokens: Tailwind v4 reads these and creates classes like bg-ink, text-accent */
+@theme {
+  --color-ink: #0b0d12;
+  --color-panel: #151922;
+  --color-line: #262c38;
+  --color-muted: #8b93a7;
+  --color-accent: #7cf0c5;
+  --color-warn: #ffb86b;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--color-ink);
+  color: #e8ebf2;
+  overscroll-behavior: none; /* stops the whole page from rubber-banding on iOS */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The feed: each child takes one full screen and scrolling "snaps" to it.
+   This is the whole Instagram-style swipe, done with plain CSS. */
+.feed {
+  height: 100dvh; /* dvh = dynamic viewport height, accounts for mobile browser bars */
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.feed::-webkit-scrollbar {
+  display: none;
+}
+.feed > section {
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always; /* one card per swipe, even on a fast flick */
+}
+
+/* Shared look for the SVG illustrations */
+.illo text {
+  font-family: var(--font-mono);
+}
