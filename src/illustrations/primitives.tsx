@@ -4,10 +4,10 @@
 
 import type { ReactNode } from "react";
 
-export const INK = "#e8ebf2";
-export const MUTED = "#8b93a7";
-export const LINE = "#3a4252";
-export const PANEL = "#1c212c";
+export const INK = "#f3eee9";
+export const MUTED = "#a39a91";
+export const LINE = "#4a423b";
+export const PANEL = "#231f1b";
 
 export function Frame({ children, label }: { children: ReactNode; label: string }) {
   return (

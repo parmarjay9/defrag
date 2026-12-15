@@ -19,3 +19,26 @@ export function addDays(dateKey: string, days: number): string {
   date.setDate(date.getDate() + days);
   return toDateKey(date);
 }
+
+// Whole days from `from` to `to` (negative if `to` is earlier).
+// Date.UTC has no daylight saving, so every day is exactly 24 hours long here.
+export function daysBetween(from: string, to: string): number {
+  const utc = (key: string) => {
+    const [y, m, d] = key.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.round((utc(to) - utc(from)) / 86_400_000);
+}
+
+// "Dec 14" style label for a date key, in the user's own locale
+export function formatDay(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return new Date(y, m - 1, d, 12).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function greeting(hour: number): string {
+  if (hour < 5) return "Up late";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
