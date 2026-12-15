@@ -2,7 +2,9 @@
 // The ILLUSTRATIONS map at the bottom connects a card's `illustration` key to its component.
 
 import type { ComponentType } from "react";
-import { Arrow, Box, Frame, INK, LINE, Label, MUTED, Node } from "./primitives";
+import { Arrow, Box, Frame, INK, LINE, Label, MUTED, Node, PANEL } from "./primitives";
+import * as More from "./more";
+import * as Extra from "./extra";
 
 type Illo = ComponentType<{ c: string }>;
 const RED = "#f87171";
@@ -127,8 +129,8 @@ function Trie({ c }: { c: string }) {
 function BigO() {
   // left = put the label on the left of the curve's end so the steep ones don't collide
   const curves: { name: string; color: string; f: (t: number) => number; left?: boolean }[] = [
-    { name: "1", color: "#7cf0c5", f: () => 0.08 },
-    { name: "log n", color: "#9db4ff", f: (t) => (Math.log(1 + 9 * t) / Math.log(10)) * 0.4 },
+    { name: "1", color: "#60a5fa", f: () => 0.08 },
+    { name: "log n", color: "#a78bfa", f: (t) => (Math.log(1 + 9 * t) / Math.log(10)) * 0.4 },
     { name: "n", color: "#ffd36b", f: (t) => t * 0.75 },
     { name: "n²", color: "#ffb86b", f: (t) => t * t * 1.6 },
     { name: "2ⁿ", color: "#f78fb3", f: (t) => (Math.pow(2, 9 * t) - 1) / 120, left: true },
@@ -470,8 +472,8 @@ function UrlJourney({ c }: { c: string }) {
 
 function HttpStatus() {
   const rows: [string, string, string][] = [
-    ["2xx", "success", "#7cf0c5"],
-    ["3xx", "redirect, look elsewhere", "#9db4ff"],
+    ["2xx", "success", "#60a5fa"],
+    ["3xx", "redirect, look elsewhere", "#a78bfa"],
     ["4xx", "client error: your request", "#ffb86b"],
     ["5xx", "server error: our bug", "#f87171"],
   ];
@@ -626,6 +628,189 @@ function Composition({ c }: { c: string }) {
   );
 }
 
+function ArrayList({ c }: { c: string }) {
+  const values = ["7", "2", "9", "4", "1", "5"];
+  const nodes = ["7", "2", "9"];
+  return (
+    <Frame label="An array is one block of memory, a linked list is nodes joined by pointers">
+      <Label x={16} y={14} text="array: one block, jump to any index" anchor="start" size={9} />
+      {values.map((v, i) => (
+        <g key={i}>
+          <Box x={16 + i * 34} y={26} w={34} h={28} text={v} r={0} stroke={i === 3 ? c : LINE} color={i === 3 ? c : INK} />
+          <Label x={33 + i * 34} y={64} text={String(i)} size={9} />
+        </g>
+      ))}
+      <Label x={236} y={40} text="arr[3]: O(1)" anchor="start" color={c} size={10} />
+      <Label x={16} y={98} text="linked list: follow the pointers" anchor="start" size={9} />
+      {nodes.map((v, i) => (
+        <g key={i}>
+          <Box x={16 + i * 78} y={112} w={48} h={30} text={v} stroke={i === 0 ? c : LINE} />
+          <Arrow x1={64 + i * 78} y1={127} x2={92 + i * 78} y2={127} color={i === 2 ? MUTED : c} />
+        </g>
+      ))}
+      <Label x={262} y={127} text="null" anchor="start" size={10} />
+      <Label x={16} y={160} text="i-th item: walk from the head, O(n)" anchor="start" color={c} size={9} />
+    </Frame>
+  );
+}
+
+function Recursion({ c }: { c: string }) {
+  const frames = ["fact(3)", "fact(2)", "fact(1)", "fact(0)"];
+  const returns = ["6", "2", "1", "1"];
+  return (
+    <Frame label="fact(3) calls itself until the base case, then results return up the stack">
+      {frames.map((f, i) => (
+        <g key={f}>
+          <Box x={40} y={10 + i * 42} w={110} h={28} text={f} stroke={i === 3 ? c : LINE} color={i === 3 ? c : INK} />
+          {i < 3 && <Arrow x1={70} y1={38 + i * 42} x2={70} y2={52 + i * 42} />}
+          {i < 3 && <Arrow x1={120} y1={52 + i * 42} x2={120} y2={38 + i * 42} color={c} />}
+          {i < 3 && <Label x={130} y={45 + i * 42} text={returns[i + 1]} color={c} size={9} anchor="start" />}
+        </g>
+      ))}
+      <Label x={62} y={45} text="call" size={9} anchor="end" />
+      <Label x={160} y={140} text="base case: return 1" anchor="start" color={c} size={10} />
+      <Label x={200} y={24} text="fact(3) = 3 * 2 * 1" anchor="start" size={10} />
+      <Label x={200} y={44} text="= 6" anchor="start" color={c} size={12} />
+      <Label x={200} y={82} text="each call waits" anchor="start" size={9} />
+      <Label x={200} y={96} text="on the stack" anchor="start" size={9} />
+    </Frame>
+  );
+}
+
+function Scaling({ c }: { c: string }) {
+  return (
+    <Frame label="Vertical scaling makes one server bigger, horizontal scaling adds more servers">
+      <Label x={86} y={14} text="vertical: bigger box" size={9} />
+      <Box x={18} y={118} w={36} h={40} text="2 CPU" size={8} />
+      <Arrow x1={58} y1={138} x2={84} y2={110} />
+      <Box x={88} y={38} w={64} h={120} text="64 CPU" stroke={c} color={c} />
+      <line x1={172} y1={8} x2={172} y2={172} stroke={LINE} strokeDasharray="4 3" />
+      <Label x={246} y={14} text="horizontal: more boxes" size={9} />
+      <Box x={190} y={30} w={112} h={26} text="load balancer" size={10} stroke={c} color={c} />
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <Arrow x1={246} y1={56} x2={206 + i * 40} y2={112} color={c} />
+          <Box x={188 + i * 40} y={114} w={36} h={44} text="2 CPU" size={8} />
+        </g>
+      ))}
+    </Frame>
+  );
+}
+
+function StackHeap({ c }: { c: string }) {
+  return (
+    <Frame label="The stack holds function frames and grows down, the heap holds objects and grows up">
+      <rect x={104} y={8} width={112} height={164} rx={6} fill="none" stroke={LINE} strokeWidth={1.5} />
+      {["main()", "load()", "parse()"].map((f, i) => (
+        <Box key={f} x={110} y={14 + i * 24} w={100} h={20} text={f} size={9} stroke={c} color={c} r={3} />
+      ))}
+      <Arrow x1={140} y1={88} x2={140} y2={104} color={c} dashed />
+      <Arrow x1={180} y1={118} x2={180} y2={102} dashed />
+      <Box x={112} y={124} w={44} h={20} text="user" size={9} r={3} />
+      <Box x={162} y={130} w={46} h={34} text="list" size={9} r={3} />
+      <Box x={116} y={150} w={32} h={16} r={3} />
+      <polyline points="210,64 232,64 232,147" fill="none" stroke={MUTED} strokeWidth={1.5} strokeDasharray="4 3" />
+      <Arrow x1={232} y1={147} x2={210} y2={147} />
+      <Label x={238} y={106} text="pointer" anchor="start" size={9} />
+      <Label x={96} y={30} text="stack" anchor="end" color={c} size={11} />
+      <Label x={96} y={46} text="fast, freed" anchor="end" size={9} />
+      <Label x={96} y={58} text="on return" anchor="end" size={9} />
+      <Label x={96} y={130} text="heap" anchor="end" size={11} />
+      <Label x={96} y={146} text="flexible," anchor="end" size={9} />
+      <Label x={96} y={158} text="GC frees it" anchor="end" size={9} />
+    </Frame>
+  );
+}
+
+function Dns({ c }: { c: string }) {
+  const servers = [
+    [14, ". root"],
+    [78, ".com"],
+    [142, "example.com"],
+  ] as const;
+  return (
+    <Frame label="The resolver asks the root, then .com, then the domain's own server for the IP">
+      <Box x={6} y={76} w={60} h={28} text="browser" size={10} />
+      <Box x={110} y={76} w={64} h={28} text="resolver" size={10} stroke={c} color={c} />
+      <Arrow x1={66} y1={85} x2={109} y2={85} />
+      <Label x={88} y={74} text="name?" size={9} />
+      <Arrow x1={110} y1={96} x2={67} y2={96} color={c} dashed />
+      <Label x={88} y={108} text="IP" color={c} size={9} />
+      <Label x={142} y={118} text="cached for" size={9} />
+      <Label x={142} y={130} text="its TTL" size={9} />
+      {servers.map(([y, name], i) => (
+        <g key={name}>
+          <Box x={214} y={y} w={100} h={24} text={name} size={10} stroke={i === 2 ? c : LINE} />
+          <Arrow x1={174} y1={90} x2={213} y2={y + 12} />
+          <Label x={196} y={i === 0 ? 46 : i === 1 ? 82 : 132} text={String(i + 1)} color={c} size={9} />
+        </g>
+      ))}
+      <Label x={264} y={174} text="A 93.184.216.34" color={c} size={9} />
+    </Frame>
+  );
+}
+
+function Keys({ c }: { c: string }) {
+  const userRows = [
+    ["1", "Ada"],
+    ["2", "Linus"],
+  ];
+  const orderRows = [
+    ["10", "2", "book"],
+    ["11", "1", "pen"],
+  ];
+  return (
+    <Frame label="orders.user_id is a foreign key that points at users.id, the primary key">
+      <Box x={14} y={14} w={120} h={22} text="users" size={10} />
+      <Box x={14} y={36} w={40} h={20} text="id" size={9} color={c} stroke={c} r={0} />
+      <Box x={54} y={36} w={80} h={20} text="name" size={9} color={MUTED} r={0} />
+      {userRows.map(([id, name], i) => (
+        <g key={id}>
+          <Box x={14} y={56 + i * 22} w={40} h={22} text={id} size={10} stroke={c} r={0} />
+          <Box x={54} y={56 + i * 22} w={80} h={22} text={name} size={10} r={0} />
+        </g>
+      ))}
+      <Box x={176} y={14} w={138} h={22} text="orders" size={10} />
+      <Box x={176} y={36} w={36} h={20} text="id" size={9} color={MUTED} r={0} />
+      <Box x={212} y={36} w={60} h={20} text="user_id" size={9} color={c} stroke={c} r={0} />
+      <Box x={272} y={36} w={42} h={20} text="item" size={9} color={MUTED} r={0} />
+      {orderRows.map(([id, uid, item], i) => (
+        <g key={id}>
+          <Box x={176} y={56 + i * 22} w={36} h={22} text={id} size={10} r={0} />
+          <Box x={212} y={56 + i * 22} w={60} h={22} text={uid} size={10} stroke={c} r={0} />
+          <Box x={272} y={56 + i * 22} w={42} h={22} text={item} size={10} r={0} />
+        </g>
+      ))}
+      <polyline points="242,100 242,128 34,128" fill="none" stroke={c} strokeWidth={1.5} strokeDasharray="4 3" />
+      <Arrow x1={34} y1={128} x2={34} y2={101} color={c} />
+      <Label x={138} y={146} text="foreign key -> primary key" color={c} size={10} />
+      <Label x={138} y={164} text="no order for a user that does not exist" size={9} />
+    </Frame>
+  );
+}
+
+function OopPillars({ c }: { c: string }) {
+  const pillars = [
+    ["hide", "Encapsulation"],
+    ["simplify", "Abstraction"],
+    ["reuse", "Inheritance"],
+    ["many forms", "Polymorphism"],
+  ];
+  return (
+    <Frame label="Four pillars hold up OOP: encapsulation, abstraction, inheritance, polymorphism">
+      <polygon points="10,44 160,8 310,44" fill={PANEL} stroke={c} strokeWidth={1.5} />
+      <Label x={160} y={32} text="OOP" color={c} size={12} />
+      {pillars.map(([verb, name], i) => (
+        <g key={name}>
+          <Box x={16 + i * 74} y={50} w={66} h={84} text={verb} size={9} r={2} />
+          <Label x={49 + i * 74} y={156} text={name} size={8} color={INK} />
+        </g>
+      ))}
+      <rect x={10} y={136} width={300} height={6} rx={2} fill={LINE} />
+    </Frame>
+  );
+}
+
 export const ILLUSTRATIONS: Record<string, Illo> = {
   hashMap: HashMap,
   heap: Heap,
@@ -649,4 +834,84 @@ export const ILLUSTRATIONS: Record<string, Illo> = {
   solid: Solid,
   observer: Observer,
   composition: Composition,
+  arrayList: ArrayList,
+  recursion: Recursion,
+  scaling: Scaling,
+  stackHeap: StackHeap,
+  dns: Dns,
+  keys: Keys,
+  oopPillars: OopPillars,
+  // added with the 50-card update, in more.tsx
+  stackQueue: More.StackQueue,
+  bst: More.Bst,
+  graph: More.Graph,
+  lru: More.Lru,
+  sorting: More.Sorting,
+  twoPointers: More.TwoPointers,
+  clientServer: More.ClientServer,
+  messageQueue: More.MessageQueue,
+  rateLimit: More.RateLimit,
+  concurrency: More.Concurrency,
+  scheduling: More.Scheduling,
+  mutex: More.Mutex,
+  ipPort: More.IpPort,
+  tls: More.Tls,
+  websocket: More.WebSocket,
+  joins: More.Joins,
+  normalization: More.Normalization,
+  sharding: More.Sharding,
+  classObject: More.ClassObject,
+  interface: More.Interface,
+  factory: More.Factory,
+  // added with the 100-card update, in extra.tsx
+  strings: Extra.Strings,
+  matrix: Extra.Matrix,
+  sets: Extra.Sets,
+  traversal: Extra.Traversal,
+  ringBuffer: Extra.RingBuffer,
+  unionFind: Extra.UnionFind,
+  bloom: Extra.Bloom,
+  space: Extra.Space,
+  simpleSorts: Extra.SimpleSorts,
+  prefixSums: Extra.PrefixSums,
+  greedy: Extra.Greedy,
+  backtracking: Extra.Backtracking,
+  dijkstra: Extra.Dijkstra,
+  topoSort: Extra.TopoSort,
+  latency: Extra.Latency,
+  cdn: Extra.Cdn,
+  microservices: Extra.Microservices,
+  gateway: Extra.Gateway,
+  idempotency: Extra.Idempotency,
+  hashRing: Extra.HashRing,
+  breaker: Extra.Breaker,
+  kernel: Extra.Kernel,
+  memHierarchy: Extra.MemHierarchy,
+  fileSystem: Extra.FileSystem,
+  interrupt: Extra.Interrupt,
+  ipc: Extra.Ipc,
+  gc: Extra.Gc,
+  pageReplace: Extra.PageReplace,
+  layers: Extra.Layers,
+  httpMethods: Extra.HttpMethods,
+  handshake: Extra.Handshake,
+  cookies: Extra.Cookies,
+  cors: Extra.Cors,
+  httpVersions: Extra.HttpVersions,
+  nat: Extra.Nat,
+  sqlSelect: Extra.SqlSelect,
+  groupBy: Extra.GroupBy,
+  queryPlan: Extra.QueryPlan,
+  nPlusOne: Extra.NPlusOne,
+  nosqlTypes: Extra.NosqlTypes,
+  isolation: Extra.Isolation,
+  mvcc: Extra.Mvcc,
+  inheritance: Extra.Inheritance,
+  polymorphism: Extra.Polymorphism,
+  staticInstance: Extra.StaticInstance,
+  strategy: Extra.Strategy,
+  singleton: Extra.Singleton,
+  adapter: Extra.Adapter,
+  mvc: Extra.Mvc,
+  di: Extra.Di,
 };

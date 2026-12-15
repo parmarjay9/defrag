@@ -1,11 +1,16 @@
-// The vertical swipe feed.
-// Swiping itself is pure CSS (scroll-snap, see index.css). JavaScript only does two things here:
-//   1. Tracks which card is on screen (IntersectionObserver) to drive the progress bar
-//   2. Scrolls to the next card after you rate one
+// The Today tab: a vertical feed of quiz cards, one per screen.
+// The swipe itself lives in hooks/usePager.ts. This component lays out the slides and:
+//   1. Saves which slide you are on (session.position), so reopening the site lands there
+//   2. Tells the app a card was seen, so it lands in the Library
+//   3. Counts the day toward your streak when you reach the end
 
-import { useEffect, useRef, useState } from "react";
-import type { CardProgress, DailySession, Rating, Settings } from "../types";
-import { CARDS } from "../data/content";
+import { useEffect } from "react";
+import { Flame } from "lucide-react";
+import type { Card, CardProgress, DailySession, Settings } from "@/types";
+import { CARDS } from "@/data/content";
+import { greeting } from "@/lib/dates";
+import { usePager } from "@/hooks/usePager";
+import { cn } from "@/lib/utils";
 import CardView from "./CardView";
 import DoneView from "./DoneView";
 
@@ -15,98 +20,116 @@ interface Props {
   settings: Settings;
   streak: number;
   today: string;
-  onRate: (id: string, r: Rating) => void;
+  active: boolean;
+  onAnswer: (id: string, choice: number) => void;
+  onPosition: (index: number) => void;
+  onSeen: (id: string) => void;
   onDone: () => void;
-  onSettings: () => void;
+  onOpenLibrary: () => void;
+  onOpenProfile: () => void;
 }
 
-export default function Feed({ session, progress, settings, streak, today, onRate, onDone, onSettings }: Props) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-
+export default function Feed({
+  session,
+  progress,
+  settings,
+  streak,
+  today,
+  active,
+  onAnswer,
+  onPosition,
+  onSeen,
+  onDone,
+  onOpenLibrary,
+  onOpenProfile,
+}: Props) {
   const cards = session.cardIds
     .map((id) => CARDS.find((c) => c.id === id))
-    .filter((c): c is (typeof CARDS)[number] => Boolean(c));
-  const doneIndex = cards.length;
+    .filter((c): c is Card => Boolean(c));
+  const doneIndex = cards.length; // the "all done" slide comes after the last card
+  const index = Math.min(session.position, doneIndex); // the deck can shrink after a settings change
 
-  // IntersectionObserver tells us when a section is mostly visible,
-  // which is cheaper and simpler than listening to every scroll event.
+  const pager = usePager({ count: doneIndex + 1, index, onChange: onPosition, active });
+
+  // The card on screen counts as "seen" (recordView ignores repeats on the same day)
+  const activeCardId = cards[index]?.id;
   useEffect(() => {
-    const root = scrollerRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.index));
-        }
-      },
-      { root, threshold: 0.6 },
-    );
-    root.querySelectorAll("section").forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, [cards.length]);
+    if (activeCardId) onSeen(activeCardId);
+  }, [activeCardId, onSeen]);
 
+  // Reaching the end counts toward the streak, as long as at least one card was answered
+  const answeredCount = Object.keys(session.ratings).length;
   useEffect(() => {
-    // Reaching the end counts toward the streak, as long as at least one card was rated
-    if (active === doneIndex && Object.keys(session.ratings).length > 0) onDone();
-  }, [active, doneIndex, onDone, session.ratings]);
-
-  const goTo = (i: number) => {
-    const target = scrollerRef.current?.querySelector(`section[data-index="${i}"]`);
-    target?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const handleRate = (id: string, i: number, r: Rating) => {
-    onRate(id, r);
-    setTimeout(() => goTo(i + 1), 350); // short pause so you see your choice register
-  };
+    if (index === doneIndex && answeredCount > 0) onDone();
+  }, [index, doneIndex, answeredCount, onDone]);
 
   return (
-    <div className="relative mx-auto h-dvh max-w-md">
-      {/* Story-style progress bar, floats above the cards */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-3 bg-gradient-to-b from-ink via-ink/80 to-transparent px-5 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <div className="flex flex-1 gap-1">
+    <div className="relative h-full">
+      {/* Greeting + story-style progress bar, floats above the cards */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-background via-background/90 to-transparent px-5 pt-[calc(env(safe-area-inset-top,0px)+10px)] pb-4">
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <span className="min-w-0 truncate text-muted-foreground">
+            {greeting(new Date().getHours())}, <span className="font-medium text-foreground">{settings.name}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-muted-foreground tabular-nums" aria-label={`${streak} day streak`}>
+            <Flame className="size-3.5 text-primary" /> {streak}
+          </span>
+        </div>
+        <div className="mt-2 flex gap-1">
           {cards.map((c, i) => {
             const r = session.ratings[c.id];
-            const color = r === "got" ? "#7cf0c5" : r === "fuzzy" ? "#ffb86b" : i <= active ? "#e8ebf2" : "#262c38";
-            return <div key={c.id} className="h-1 flex-1 rounded-full transition-colors" style={{ background: color }} />;
+            const color =
+              r === "got" ? "var(--primary)" : r === "fuzzy" ? "var(--destructive)" : i <= index ? "var(--foreground)" : "var(--border)";
+            return <div key={c.id} className="h-1 flex-1 rounded-full transition-colors duration-200" style={{ background: color }} />;
           })}
         </div>
-        <button
-          onClick={onSettings}
-          aria-label="Settings"
-          className="pointer-events-auto -mr-2 p-2 text-muted active:opacity-60"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
       </div>
 
-      <div ref={scrollerRef} className="feed">
-        {cards.map((card, i) => (
-          <CardView
-            key={card.id}
-            card={card}
-            index={i}
-            total={cards.length}
-            rating={session.ratings[card.id]}
-            onRate={(r) => handleRate(card.id, i, r)}
-            showHint={i === 0 && active === 0 && Object.keys(session.ratings).length === 0}
-          />
-        ))}
-        <section data-index={doneIndex} className="flex">
-          <DoneView
-            session={session}
-            progress={progress}
-            settings={settings}
-            streak={streak}
-            today={today}
-            onSettings={onSettings}
-          />
-        </section>
+      {/* touch-none: the browser does no panning here, our pointer handlers do all of it */}
+      <div
+        ref={pager.viewportRef}
+        {...pager.handlers}
+        className="h-full touch-none overflow-hidden overscroll-none select-none"
+        aria-label="Today's cards"
+      >
+        <div ref={pager.trackRef} className="h-full will-change-transform">
+          {cards.map((card, i) => (
+            <Slide key={card.id} current={i === index} label={`Card ${i + 1} of ${cards.length}`}>
+              <CardView
+                card={card}
+                index={i}
+                total={cards.length}
+                rating={session.ratings[card.id]}
+                choice={session.answers[card.id]}
+                progress={progress[card.id]}
+                today={today}
+                onAnswer={(choice) => onAnswer(card.id, choice)}
+                onNext={() => pager.go(i + 1)}
+              />
+            </Slide>
+          ))}
+          <Slide current={index === doneIndex} label="All done">
+            <DoneView
+              session={session}
+              progress={progress}
+              settings={settings}
+              streak={streak}
+              today={today}
+              onOpenLibrary={onOpenLibrary}
+              onOpenProfile={onOpenProfile}
+            />
+          </Slide>
+        </div>
       </div>
     </div>
+  );
+}
+
+// Off-screen slides are inert: no focus, no taps, hidden from screen readers
+function Slide({ current, label, children }: { current: boolean; label: string; children: React.ReactNode }) {
+  return (
+    <section className={cn("flex h-full flex-col")} inert={!current} aria-roledescription="slide" aria-label={label}>
+      {children}
+    </section>
   );
 }
